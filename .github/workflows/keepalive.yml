@@ -1,0 +1,33 @@
+# Monthly keep-alive. GitHub switches off scheduled workflows after 60 days
+# with no commits, and the feed only commits when the Instagram posts change.
+# This records a small timestamp once a month so the hourly feed keeps running.
+
+name: Keep alive
+
+on:
+  schedule:
+    - cron: "41 6 1 * *"       # 06:41 UTC on the 1st of each month
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: feed
+  cancel-in-progress: false
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Record monthly check-in
+        run: |
+          date -u +"%Y-%m-%dT%H:%M:%SZ" > .keepalive
+          git config user.name "fringebiscuit-feed-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add .keepalive
+          git commit -m "Monthly keep-alive"
+          git pull --rebase
+          git push
